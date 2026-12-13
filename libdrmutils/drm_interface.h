@@ -466,6 +466,12 @@ enum struct DRMOps {
    */
   CONNECTOR_SET_QSYNC_MODE,
   /*
+   * Op: Sets Oplus OFP hbm_enable bitmask on connector
+   * Arg: uint32_t - Connector ID
+   *      uint32_t - hbm_enable bitmask
+   */
+  CONNECTOR_SET_HBM_ENABLE,
+  /*
    * Op: Sets topology control on this connector
    * Arg: uint32_t - Connector ID
    *      uint32_t - Topology control bit-mask

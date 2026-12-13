@@ -610,6 +610,9 @@ struct LayerStack {
   uint32_t force_refresh_rate = 0;
 };
 
+void SetOfpHbmEnable(uint32_t mask);
+uint32_t GetOfpHbmEnable();
+
 }  // namespace sdm
 
 #endif  // __LAYER_STACK_H__

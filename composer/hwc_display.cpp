@@ -678,6 +678,7 @@ void HWCDisplay::BuildLayerStack() {
   layer_stack_.tonemapper_active = tone_mapper_ && tone_mapper_->IsActive();
 
   DTRACE_SCOPED();
+  uint32_t ofp_hbm_enable = 0;
   // Add one layer for fb target
   for (auto hwc_layer : layer_set_) {
     // Reset layer data which SDM may change
@@ -685,6 +686,13 @@ void HWCDisplay::BuildLayerStack() {
 
     Layer *layer = hwc_layer->GetSDMLayer();
     layer->flags = {};   // Reset earlier flags
+
+    const uint32_t layer_z = hwc_layer->GetZ();
+    if (layer_z == 0x41000005u) {
+      ofp_hbm_enable |= 0x1u;  // OPLUS_OFP_PROPERTY_DIM_LAYER
+    } else if (layer_z == 0x41000033u) {
+      ofp_hbm_enable |= 0x2u;  // OPLUS_OFP_PROPERTY_FINGERPRESS_LAYER
+    }
     // Mark all layers to skip, when client target handle is NULL
     if (hwc_layer->GetClientRequestedCompositionType() == HWC2::Composition::Client ||
         !client_target_->GetSDMLayer()->input_buffer.buffer_id) {
@@ -823,6 +831,10 @@ void HWCDisplay::BuildLayerStack() {
     layer->layer_name = hwc_layer->GetName();
     layer->geometry_changes = hwc_layer->GetGeometryChanges();
     layer_stack_.layers.push_back(layer);
+  }
+
+  if (id_ == HWC_DISPLAY_PRIMARY) {
+    sdm::SetOfpHbmEnable(ofp_hbm_enable);
   }
 
   // TODO(user): Set correctly when SDM supports geometry_changes as bitmask
