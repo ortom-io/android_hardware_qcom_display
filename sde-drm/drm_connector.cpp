@@ -1176,6 +1176,16 @@ void DRMConnector::Perform(DRMOps code, drmModeAtomicReq *req, va_list args) {
       DRM_LOGD("Connector %d: Setting Qsync mode %d", obj_id, qsync_mode);
     } break;
 
+    case DRMOps::CONNECTOR_SET_HBM_ENABLE: {
+      if (!prop_mgr_.IsPropertyAvailable(DRMProperty::HBM_ENABLE)) {
+        return;
+      }
+      uint32_t hbm_enable = va_arg(args, uint32_t);
+      drmModeAtomicAddProperty(req, obj_id, prop_mgr_.GetPropertyId(DRMProperty::HBM_ENABLE),
+                               hbm_enable);
+      DRM_LOGD("Connector %d: Setting hbm_enable 0x%x", obj_id, hbm_enable);
+    } break;
+
     case DRMOps::CONNECTOR_SET_TOPOLOGY_CONTROL: {
       uint32_t topology_control = va_arg(args, uint32_t);
       drmModeAtomicAddProperty(req, obj_id, prop_mgr_.GetPropertyId(DRMProperty::TOPOLOGY_CONTROL),

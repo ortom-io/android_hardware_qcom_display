@@ -69,6 +69,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define __STDC_FORMAT_MACROS
 
 #include <ctype.h>
+#include <atomic>
 #include <time.h>
 #include <drm/drm_fourcc.h>
 #include <drm_lib_loader.h>
@@ -152,6 +153,16 @@ using sde_drm::DRMCrtcInfo;
 using sde_drm::DRMCWbCaptureMode;
 
 namespace sdm {
+
+static std::atomic<uint32_t> g_ofp_hbm_enable{0};
+
+void SetOfpHbmEnable(uint32_t mask) {
+  g_ofp_hbm_enable.store(mask, std::memory_order_release);
+}
+
+uint32_t GetOfpHbmEnable() {
+  return g_ofp_hbm_enable.load(std::memory_order_acquire);
+}
 
 std::atomic<uint32_t> HWDeviceDRM::hw_dest_scaler_blocks_used_(0);
 HWCwbConfig HWDeviceDRM::cwb_config_ = {};
@@ -1577,6 +1588,11 @@ void HWDeviceDRM::SetupAtomic(Fence::ScopedRef &scoped_ref, HWLayersInfo *hw_lay
       mode = sde_drm::DRMQsyncMode::ONESHOT;
     }
     drm_atomic_intf_->Perform(DRMOps::CONNECTOR_SET_QSYNC_MODE, token_.conn_id, mode);
+  }
+
+  if (!validate) {
+    drm_atomic_intf_->Perform(DRMOps::CONNECTOR_SET_HBM_ENABLE, token_.conn_id,
+                              GetOfpHbmEnable());
   }
 
   // dpps commit feature ops doesn't use the obj id, set it as -1
