@@ -1010,7 +1010,7 @@ int HWCSession::DisplayConfigImpl::SetCWBOutputBuffer(uint32_t disp_id,
   roi.right = FLOAT(rect.right);
   roi.bottom = FLOAT(rect.bottom);
 
-  DLOGI("CWB config passed by cwb_client : tappoint %d  CWB_ROI : (%f %f %f %f)",
+  DLOGV("CWB config passed by cwb_client : tappoint %d  CWB_ROI : (%f %f %f %f)",
         cwb_config.tap_point, roi.left, roi.top, roi.right, roi.bottom);
 
   return hwc_session_->cwb_.PostBuffer(callback_, cwb_config, native_handle_clone(buffer),
@@ -1065,7 +1065,7 @@ void HWCSession::CWB::ProcessRequests() {
     {
       SCOPE_LOCK(queue_lock_);
       if (!queue_.size()) {
-        DLOGI("CWB buffer is empty. No pending CWB requests found.");
+        DLOGV("CWB buffer is empty. No pending CWB requests found.");
         break;
       }
 
@@ -1086,7 +1086,7 @@ void HWCSession::CWB::ProcessRequests() {
       error = hwc_display->SetReadbackBuffer(node->buffer, nullptr, node->cwb_config,
                                              kCWBClientExternal);
       if (error == HWC2::Error::None) {
-        DLOGI("Successfully configured CWB buffer.");
+        DLOGV("Successfully configured CWB buffer.");
       } else if (error == HWC2::Error::NoResources || error == HWC2::Error::Unsupported ||
                  error == HWC2::Error::BadDisplay) {  // if cwb request is made either when another
         // display/client is performing CWB or when CWB tearing down then notify warning status -2.
@@ -1125,11 +1125,11 @@ void HWCSession::CWB::ProcessRequests() {
           // check whether fence wait is going on in another async thread.
           is_waiting = static_cast<bool>(fence_wait_queue_.size());
           // push current cwb request's release fence in the fence wait queue.
-          DLOGI("Pushing release fence in fenece wait queue.");
+          DLOGV("Pushing release fence in fenece wait queue.");
           fence_wait_queue_.push({release_fence, node});
         }
         if (!is_waiting) {  // incase of empty fence wait queue, create a new async thread
-          DLOGI("Creating AsyncFenceWaits async thread.");
+          DLOGV("Creating AsyncFenceWaits async thread.");
           // to perform fence wait on the cwb release fence.
           fence_wait_future_ = std::async(HWCSession::CWB::AsyncFenceWaits, this);
         }
@@ -1146,10 +1146,10 @@ void HWCSession::CWB::ProcessRequests() {
     {
       SCOPE_LOCK(queue_lock_);
       queue_.pop();
-      DLOGI("Remove current CWB request from the pending request queue.");
+      DLOGV("Remove current CWB request from the pending request queue.");
 
       if (!queue_.size()) {
-        DLOGI("No pending cwb requests found in the queue.");
+        DLOGV("No pending cwb requests found in the queue.");
         break;
       }
     }
@@ -1163,7 +1163,7 @@ void HWCSession::CWB::PerformFenceWaits() {
     {
       SCOPE_LOCK(fence_queue_lock_);
       if (!fence_wait_queue_.size()) {
-        DLOGI("CWB fence queue is empty. No pending release fence to wait on.");
+        DLOGV("CWB fence queue is empty. No pending release fence to wait on.");
         break;
       }
 
@@ -1184,10 +1184,10 @@ void HWCSession::CWB::PerformFenceWaits() {
     {
       SCOPE_LOCK(fence_queue_lock_);
       fence_wait_queue_.pop();
-      DLOGI("Remove current release fence from the pending fence wait queue.");
+      DLOGV("Remove current release fence from the pending fence wait queue.");
 
       if (!fence_wait_queue_.size()) {
-        DLOGI("CWB fence queue is empty. No pending release fence to wait on.");
+        DLOGV("CWB fence queue is empty. No pending release fence to wait on.");
         break;
       }
     }
@@ -1198,7 +1198,7 @@ void HWCSession::CWB::NotifyCWBStatus(int status, shared_ptr<QueueNode> cwb_node
   // Notify client about buffer status and erase the node from pending request queue.
   std::shared_ptr<DisplayConfig::ConfigCallback> callback = cwb_node->callback.lock();
   if (callback) {
-    DLOGI("Notify the client about buffer status %d.", status);
+    DLOGV("Notify the client about buffer status %d.", status);
     callback->NotifyCWBBufferDone(status, cwb_node->buffer);
   }
 }

@@ -155,6 +155,7 @@ using sde_drm::DRMCWbCaptureMode;
 namespace sdm {
 
 static std::atomic<uint32_t> g_ofp_hbm_enable{0};
+static std::atomic<uint32_t> g_last_ofp_hbm_enable{UINT32_MAX};
 
 void SetOfpHbmEnable(uint32_t mask) {
   g_ofp_hbm_enable.store(mask, std::memory_order_release);
@@ -1590,9 +1591,13 @@ void HWDeviceDRM::SetupAtomic(Fence::ScopedRef &scoped_ref, HWLayersInfo *hw_lay
     drm_atomic_intf_->Perform(DRMOps::CONNECTOR_SET_QSYNC_MODE, token_.conn_id, mode);
   }
 
-  if (!validate) {
-    drm_atomic_intf_->Perform(DRMOps::CONNECTOR_SET_HBM_ENABLE, token_.conn_id,
-                              GetOfpHbmEnable());
+  if (!validate && disp_type_ == DRMDisplayType::PERIPHERAL) {
+    const uint32_t ofp_hbm_enable = GetOfpHbmEnable();
+    if (g_last_ofp_hbm_enable.exchange(ofp_hbm_enable, std::memory_order_acq_rel) !=
+        ofp_hbm_enable) {
+      drm_atomic_intf_->Perform(DRMOps::CONNECTOR_SET_HBM_ENABLE, token_.conn_id,
+                                ofp_hbm_enable);
+    }
   }
 
   // dpps commit feature ops doesn't use the obj id, set it as -1
