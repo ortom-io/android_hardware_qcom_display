@@ -148,6 +148,7 @@ case "$target" in
         setprop vendor.display.secure_preview_buffer_format 420_sp
         setprop vendor.gralloc.secure_preview_buffer_format 420_sp
         setprop vendor.display.disable_non_wfd_vds 1
+        setprop vendor.display.disable_cwb_idle_fallback 1
         setprop vendor.display.supports_background_blur 0
         ;;
         568|602|653|654)
